@@ -3,15 +3,11 @@ main.py
 
 Entrypoint for the program
 """
-import torch
-
+import hw0
 def main():
     """
     Docstring for main
     """
-    x = torch.rand(5,3)
-    print(x)
-
-    print(torch.cuda.is_available())
+    hw0.hw0()
 
 main()
