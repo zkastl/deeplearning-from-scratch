@@ -53,14 +53,17 @@ class NeuralNetwork(nn.Module):
         logits = self.linear_relu_stack(x)
         return logits
 
-    def train_loop(self, dataloader):
+    def train_loop(self, dataloader, device:torch.device):
         """
         a
         """
-        batch_size=64
+        batch_size = dataloader.batch_size or 0     # because batch_size is an optional
         size = len(dataloader.dataset)
         self.train() # set to training mode
         for batch, (X, y) in enumerate(dataloader):
+            X = X.to(device)
+            y = y.to(device)
+
             pred = self(X)
             loss = self.loss_fn(pred, y)
 
@@ -71,6 +74,28 @@ class NeuralNetwork(nn.Module):
             if batch % 100 == 0:
                 loss, current = loss.item(), batch * batch_size + len(X)
                 print(f'loss: {loss:>7f}  [{current:>5d}/{size:>5d}]')
+
+    def test_loop(self, dataloader, device):
+        """
+        Docstring for test_loop
+        
+        :param self: Description
+        :param dataloader: Description
+        """
+        self.eval()
+        size = len(dataloader.dataset)
+        num_batches = len(dataloader)
+        test_loss, correct = 0, 0
+
+        with torch.no_grad():
+            for X, y in dataloader:
+                pred = self(X.to(device))
+                test_loss += self.loss_fn(pred, y.to(device)).item()
+                correct += (pred.argmax(1) == y.to(device)).type(torch.float).sum().item()
+
+        test_loss /= num_batches
+        correct /= size
+        print(f"Test Error: \n Accuracy: {(100*correct):>0.1f}%, Avg loss: {test_loss:>8f} \n")        
 
 def load_data(batch_size:int=64):
     """
@@ -152,11 +177,18 @@ def hw1():
     a basic, shallow DL network.
     """
 
+    # FUNCTION PARAMETERS / CONSTANTS
+    DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    BATCH_SIZE = 256
+    EPOCHS = 50
+    
+
     # Get the train/valid/test dataloaders from load_data
-    train_dl, valid_dl, test_dl, labels_map = load_data(1)
+    train_dl, valid_dl, test_dl, labels_map = load_data(BATCH_SIZE)
 
     # Create the nerual network from a list of hyper-parameters
     model = NeuralNetwork()
+    model.to(DEVICE)
     print(model)
 
     """
@@ -174,20 +206,18 @@ def hw1():
 
     # Sample an item from the dataloader to verify it's working
     sample = next(iter(train_dl))
-    train_sample_data = sample[0]     # data batch
+    train_sample_data = sample[0][0]     # data batch
     train_sample_label = sample[1]    # label batch
-    train_single_data = train_sample_data[0]
     train_single_label = train_sample_label[0]
 
-    logits = model(train_sample_data)
+    logits = model(train_sample_data.to(DEVICE))
     print(logits)
 
     # softmax probs
     softmax = torch.softmax(logits, dim=1)
-    print(f"Pred_probs: {softmax}")
 
     # Prediction on a training sample before/after training
-    img = train_single_data[0].squeeze()
+    img = train_sample_data.squeeze()
     label = train_single_label.item()
 
     """
@@ -197,16 +227,24 @@ def hw1():
         wrong, but NBD. The model will eventually add the actual training.
     """
 
-    for t in range(10):
-        print(f'\nepoch: {t+1}\n---------------------')
-        model.train_loop(train_dl)
+    for t in range(EPOCHS):
+        print(f'\nEPOCH: {t+1}\n---------------------')
+        model.train_loop(train_dl, DEVICE)
+        model.test_loop(valid_dl, DEVICE)
 
     # Prediction on a training sample after training
-    new_logits = model(train_sample_data)
+    new_logits = model(train_sample_data.to(DEVICE))
     new_softmax = torch.softmax(new_logits, dim=1)
 
     plt.title(f"GUESS: {labels_map[int(torch.argmax(softmax).item())]} | NEW GUESS: {labels_map[int(torch.argmax(new_softmax).item())]} | ACTUAL: {labels_map[label]}")
     plt.imshow(img, cmap="gray")
     plt.show()
+
+    """
+    Commentary:
+        The preceeding code creates a model and runs one random sample of the
+        trainin data, predicting its label. At this point it's almost certainly
+        wrong, but NBD. The model will eventually add the actual training.
+    """
 
 hw1()
