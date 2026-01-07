@@ -52,7 +52,7 @@ class NeuralNetwork(nn.Module):
         x = self.flatten(x)
         logits = self.linear_relu_stack(x)
         return logits
-    
+
     def train_loop(self, dataloader):
         """
         a
@@ -153,7 +153,7 @@ def hw1():
     """
 
     # Get the train/valid/test dataloaders from load_data
-    train_dl, valid_dl, test_dl, labels_map = load_data(64)
+    train_dl, valid_dl, test_dl, labels_map = load_data(1)
 
     # Create the nerual network from a list of hyper-parameters
     model = NeuralNetwork()
@@ -179,8 +179,6 @@ def hw1():
     train_single_data = train_sample_data[0]
     train_single_label = train_sample_label[0]
 
-
-
     logits = model(train_sample_data)
     print(logits)
 
@@ -188,11 +186,9 @@ def hw1():
     softmax = torch.softmax(logits, dim=1)
     print(f"Pred_probs: {softmax}")
 
-    # img = train_single_data[0].squeeze()
-    # label = train_single_label.item()
-    # plt.title(f"GUESS: {labels_map[int(torch.argmax(softmax).item())]} | ACTUAL: {labels_map[label]}")
-    # plt.imshow(img, cmap="gray")
-    # plt.show()
+    # Prediction on a training sample before/after training
+    img = train_single_data[0].squeeze()
+    label = train_single_label.item()
 
     """
     Commentary:
@@ -204,4 +200,13 @@ def hw1():
     for t in range(10):
         print(f'\nepoch: {t+1}\n---------------------')
         model.train_loop(train_dl)
+
+    # Prediction on a training sample after training
+    new_logits = model(train_sample_data)
+    new_softmax = torch.softmax(new_logits, dim=1)
+
+    plt.title(f"GUESS: {labels_map[int(torch.argmax(softmax).item())]} | NEW GUESS: {labels_map[int(torch.argmax(new_softmax).item())]} | ACTUAL: {labels_map[label]}")
+    plt.imshow(img, cmap="gray")
+    plt.show()
+
 hw1()
