@@ -102,6 +102,12 @@ def hw1():
     # plt.show()
     # print(f"Label: {label}")
 
-    
+    """
+    Commentary:
+        This implementation of this function only creates dataloaders for
+        serving the data for training. This function also contains disabled
+        code for displaying the dataset in matplotlib. As new iterations of
+        this code are committed, this function will be optimized.
+    """
 
 hw1()
