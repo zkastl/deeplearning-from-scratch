@@ -3,7 +3,7 @@ Docstring for HW1
 hw1.py
 
 Objectives:
-    - Using pytorch, implement a simple, shallow neural network that solves mnist
+    - Using pytorch, implement a simple, shallow neural network that solves mnist DONE
     - Incorporate custom performance metrics to the model evaluation process?
     - Perform a large batch of experiments. This batch will cover the cartesian
       product of rotations through folds and training set sizes
@@ -32,14 +32,16 @@ class NeuralNetwork(nn.Module):
         super().__init__()
         self.flatten = nn.Flatten()
         self.linear_relu_stack = nn.Sequential(
-            nn.Linear(28*28, 512),
+            nn.Linear(28*28, 1024),
             nn.ReLU(),
-            nn.Linear(512, 512),
+            nn.Linear(1024, 1024),
             nn.ReLU(),
-            nn.Linear(512, 10)
+            nn.Linear(1024, 1024),
+            nn.ReLU(),
+            nn.Linear(1024, 10)
         )
 
-        self.learning_rate = 1e-3
+        self.learning_rate = 1e-2
         self.loss_fn = nn.CrossEntropyLoss()
         self.optimizer = torch.optim.SGD(self.parameters(), lr=self.learning_rate)
 
@@ -55,7 +57,7 @@ class NeuralNetwork(nn.Module):
 
     def train_loop(self, dataloader, device:torch.device):
         """
-        a
+        Docstring for train_loop
         """
         batch_size = dataloader.batch_size or 0     # because batch_size is an optional
         size = len(dataloader.dataset)
@@ -95,7 +97,14 @@ class NeuralNetwork(nn.Module):
 
         test_loss /= num_batches
         correct /= size
-        print(f"Test Error: \n Accuracy: {(100*correct):>0.1f}%, Avg loss: {test_loss:>8f} \n")        
+        print(f"Test Error: \n Accuracy: {(100*correct):>0.1f}%, Avg loss: {test_loss:>8f} \n")
+
+    """
+    Commentary:
+        Updating a model is interesting. The current code shows a manual "fine tuning" of
+        the model to improve performance. Eventually, this file will contain experiment
+        code that will manage and run multiple interations of this experiment and compare.
+    """
 
 def load_data(batch_size:int=64):
     """
@@ -179,9 +188,10 @@ def hw1():
 
     # FUNCTION PARAMETERS / CONSTANTS
     DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    BATCH_SIZE = 256
+    BATCH_SIZE = 32
     EPOCHS = 50
-    
+
+    print(DEVICE.type)
 
     # Get the train/valid/test dataloaders from load_data
     train_dl, valid_dl, test_dl, labels_map = load_data(BATCH_SIZE)
