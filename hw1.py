@@ -28,20 +28,31 @@ class NeuralNetwork(nn.Module):
 
     Basic class (inherited from nn.Module) for a deep learning model
     """
-    def __init__(self):
+    def __init__(self, layer_width:int, num_hidden_layers:int):
         super().__init__()
         self.flatten = nn.Flatten()
-        self.linear_relu_stack = nn.Sequential(
-            nn.Linear(28*28, 1024),
-            nn.ReLU(),
-            nn.Linear(1024, 1024),
-            nn.ReLU(),
-            nn.Linear(1024, 1024),
-            nn.ReLU(),
-            nn.Linear(1024, 10)
-        )
 
-        self.learning_rate = 1e-2
+        # create a list containing the number of layers
+        layers = [28*28]
+        layers.extend([layer_width for _ in range(num_hidden_layers)])
+        layers.append(10)
+
+        self.linear_relu_stack = nn.Sequential()
+        for layer in range(len(layers) - 1):
+            self.linear_relu_stack.append(nn.Linear(layers[layer], layers[layer+1]))
+            if layer < len(layers) - 2:
+                self.linear_relu_stack.append(nn.ReLU())
+
+        """
+        COMMENTARY:
+            This is an interesting change from tensorflow to pytorch.
+            
+            Most tutorials treat this as a series of transformations, but
+            per the documentation, it can be passed in as an orderedDict,
+            preserving the style of tensorflow.
+        """
+
+        self.learning_rate = 1e-3
         self.loss_fn = nn.CrossEntropyLoss()
         self.optimizer = torch.optim.SGD(self.parameters(), lr=self.learning_rate)
 
@@ -189,6 +200,8 @@ def hw1():
     # FUNCTION PARAMETERS / CONSTANTS
     DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     BATCH_SIZE = 32
+    LAYER_WIDTH = 1024
+    NUM_HIDDEN_LAYERS = 4
     EPOCHS = 50
 
     print(DEVICE.type)
@@ -197,7 +210,7 @@ def hw1():
     train_dl, valid_dl, test_dl, labels_map = load_data(BATCH_SIZE)
 
     # Create the nerual network from a list of hyper-parameters
-    model = NeuralNetwork()
+    model = NeuralNetwork(LAYER_WIDTH, NUM_HIDDEN_LAYERS)
     model.to(DEVICE)
     print(model)
 
