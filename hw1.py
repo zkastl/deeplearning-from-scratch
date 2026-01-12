@@ -13,7 +13,8 @@ Objectives:
     OPTIONAL
     - Use the supercomputer.
 """
-# pylint: disable=W0105,C0301
+# pylint: disable=W0105,W0612
+# pylint: disable=C0301,C0103
 
 import torch
 from torch import nn
@@ -66,6 +67,27 @@ class NeuralNetwork(nn.Module):
         logits = self.linear_relu_stack(x)
         return logits
 
+    def train_model(self, train_dl:torch.utils.data.DataLoader,
+                    valid_dl:torch.utils.data.DataLoader, device:torch.device,
+                    epochs:int=10):
+        """
+        docstring for train_model
+        """
+
+        # Create a history dictionary to drag along
+        history = {
+            "epochs": epochs,
+            "loss_function": self.loss_fn._get_name(),
+            "loss": []
+            }
+
+        for t in range(epochs):
+            print(f'\nEPOCH: {t+1}\n---------------------')
+            self.train_loop(train_dl, device)
+            history['loss'].append(self.test_loop(valid_dl, device))
+
+        return history
+
     def train_loop(self, dataloader, device:torch.device):
         """
         Docstring for train_loop
@@ -110,12 +132,14 @@ class NeuralNetwork(nn.Module):
         correct /= size
         print(f"Test Error: \n Accuracy: {(100*correct):>0.1f}%, Avg loss: {test_loss:>8f} \n")
 
-    """
-    Commentary:
-        Updating a model is interesting. The current code shows a manual "fine tuning" of
-        the model to improve performance. Eventually, this file will contain experiment
-        code that will manage and run multiple interations of this experiment and compare.
-    """
+        """
+        Commentary:
+            Updating a model is interesting. The current code shows a manual "fine tuning" of
+            the model to improve performance. Eventually, this file will contain experiment
+            code that will manage and run multiple interations of this experiment and compare.
+        """
+
+        return test_loss
 
 def load_data(batch_size:int=64):
     """
@@ -198,7 +222,7 @@ def hw1():
     """
 
     # FUNCTION PARAMETERS / CONSTANTS
-    DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu") #ignore:C0103
     BATCH_SIZE = 32
     LAYER_WIDTH = 1024
     NUM_HIDDEN_LAYERS = 4
@@ -250,17 +274,18 @@ def hw1():
         wrong, but NBD. The model will eventually add the actual training.
     """
 
-    for t in range(EPOCHS):
-        print(f'\nEPOCH: {t+1}\n---------------------')
-        model.train_loop(train_dl, DEVICE)
-        model.test_loop(valid_dl, DEVICE)
+    history = model.train_model(train_dl, valid_dl, DEVICE, EPOCHS)
+    print(history["loss_function"])
 
     # Prediction on a training sample after training
     new_logits = model(train_sample_data.to(DEVICE))
     new_softmax = torch.softmax(new_logits, dim=1)
 
+
+
     plt.title(f"GUESS: {labels_map[int(torch.argmax(softmax).item())]} | NEW GUESS: {labels_map[int(torch.argmax(new_softmax).item())]} | ACTUAL: {labels_map[label]}")
-    plt.imshow(img, cmap="gray")
+    plt.plot(range(history['epochs']), history['loss'])
+    #plt.imshow(img, cmap="gray")
     plt.show()
 
     """
